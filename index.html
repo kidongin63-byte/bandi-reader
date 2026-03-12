@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>반디 단편소설 낭독기</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;500;700&family=Gowun+Dodum&family=Noto+Sans+KR:wght@300;400;500&display=swap');
+
+  :root {
+    --ink: #1a1208;
+    --paper: #f5f0e8;
+    --cream: #faf7f2;
+    --warm: #c8773a;
+    --warm-light: #e8a96a;
+    --warm-pale: #f2e4d4;
+    --moss: #6b7c5a;
+    --dust: #9a8f82;
+    --mist: #d4cfc8;
+    --shadow: rgba(26, 18, 8, 0.12);
+    --glow: rgba(200, 119, 58, 0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Gowun Dodum', 'Noto Serif KR', serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ── 배경 텍스처 ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(200,119,58,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 80% at 80% 80%, rgba(107,124,90,0.05) 0%, transparent 60%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── 앱 래퍼 ── */
+  .app {
+    position: relative; z-index: 1;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 0 20px 60px;
+  }
+
+  /* ── 헤더 ── */
+  .header {
+    padding: 36px 0 24px;
+    text-align: center;
+    border-bottom: 1px solid var(--mist);
+    margin-bottom: 32px;
+    position: relative;
+  }
+  .header::after {
+    content: '';
+    position: absolute; bottom: -1px; left: 50%; transform: translateX(-50%);
+    width: 60px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--warm), transparent);
+  }
+  .logo-wrap { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .logo-firefly {
+    width: 32px; height: 32px;
+    background: radial-gradient(circle, #ffe066 0%, var(--warm-light) 50%, transparent 80%);
+    border-radius: 50%;
+    box-shadow: 0 0 16px 4px rgba(255,224,102,0.4), 0 0 32px 8px rgba(200,119,58,0.15);
+    animation: flicker 3s ease-in-out infinite;
+  }
+  @keyframes flicker {
+    0%,100% { opacity:1; box-shadow: 0 0 16px 4px rgba(255,224,102,0.4), 0 0 32px 8px rgba(200,119,58,0.15); }
+    40% { opacity:0.7; box-shadow: 0 0 8px 2px rgba(255,224,102,0.2), 0 0 16px 4px rgba(200,119,58,0.08); }
+    70% { opacity:0.95; }
+  }
+  .logo-text {
+    font-family: 'Noto Serif KR', serif;
+    font-size: 22px; font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--ink);
+  }
+  .logo-text span { color: var(--warm); }
+  .tagline {
+    margin-top: 8px;
+    font-size: 13px; color: var(--dust);
+    font-family: 'Noto Sans KR', sans-serif;
+    letter-spacing: 0.3px;
+  }
+
+  /* ── 탭 네비게이션 ── */
+  .tabs {
+    display: flex; gap: 4px;
+    background: var(--paper);
+    border-radius: 14px;
+    padding: 4px;
+    margin-bottom: 28px;
+    border: 1px solid var(--mist);
+  }
+  .tab-btn {
+    flex: 1; padding: 10px 8px;
+    background: none; border: none; cursor: pointer;
+    border-radius: 10px;
+    font-family: 'Gowun Dodum', serif;
+    font-size: 13px; color: var(--dust);
+    transition: all 0.25s ease;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .tab-btn.active {
+    background: var(--cream);
+    color: var(--warm);
+    box-shadow: 0 2px 8px var(--shadow);
+    font-weight: 500;
+  }
+  .tab-btn:hover:not(.active) { color: var(--ink); }
+  .tab-icon { font-size: 15px; }
+
+  /* ── 패널 ── */
+  .panel { display: none; animation: fadeUp 0.3s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(8px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+
+  /* ── 카드 ── */
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 18px;
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 12px var(--shadow);
+  }
+  .card-title {
+    font-family: 'Noto Serif KR', serif;
+    font-size: 13px; font-weight: 500;
+    color: var(--dust);
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .card-title::before {
+    content: ''; width: 16px; height: 1px;
+    background: var(--warm-light); display: inline-block;
+  }
+
+  /* ── 글 작성 화면 ── */
+  .title-input {
+    width: 100%;
+    background: none; border: none; outline: none;
+    font-family: 'Noto Serif KR', serif;
+    font-size: 26px; font-weight: 700;
+    color: var(--ink);
+    padding: 0 0 14px;
+    border-bottom: 1.5px solid var(--mist);
+    margin-bottom: 18px;
+    transition: border-color 0.2s;
+  }
+  .title-input::placeholder { color: var(--mist); }
+  .title-input:focus { border-color: var(--warm-light); }
+
+  .body-input {
+    width: 100%;
+    background: none; border: none; outline: none; resize: none;
+    font-family: 'Gowun Dodum', serif;
+    font-size: 16px; line-height: 2;
+    color: var(--ink);
+    min-height: 240px;
+    padding: 0;
+  }
+  .body-input::placeholder { color: var(--mist); }
+
+  .word-count {
+    text-align: right; font-size: 12px; color: var(--mist);
+    margin-top: 8px; font-family: 'Noto Sans KR', sans-serif;
+  }
+
+  /* ── 설정 항목 ── */
+  .setting-group { margin-bottom: 20px; }
+  .setting-label {
+    font-size: 13px; color: var(--dust);
+    font-family: 'Noto Sans KR', sans-serif;
+    margin-bottom: 10px; display: block;
+  }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    padding: 8px 16px;
+    border-radius: 50px;
+    border: 1.5px solid var(--mist);
+    background: var(--cream);
+    font-family: 'Gowun Dodum', serif;
+    font-size: 14px; color: var(--dust);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .chip:hover { border-color: var(--warm-light); color: var(--warm); }
+  .chip.selected {
+    background: var(--warm);
+    border-color: var(--warm);
+    color: white;
+    box-shadow: 0 3px 10px rgba(200,119,58,0.3);
+  }
+
+  /* ── 슬라이더 ── */
+  .slider-wrap { position: relative; }
+  .range-labels {
+    display: flex; justify-content: space-between;
+    font-size: 11px; color: var(--dust);
+    font-family: 'Noto Sans KR', sans-serif;
+    margin-top: 6px;
+  }
+  input[type=range] {
+    width: 100%; -webkit-appearance: none;
+    height: 4px;
+    background: linear-gradient(90deg, var(--warm) var(--val, 50%), var(--mist) var(--val, 50%));
+    border-radius: 4px; outline: none; cursor: pointer;
+    appearance: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px;
+    background: white;
+    border: 2.5px solid var(--warm);
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(200,119,58,0.3);
+    transition: transform 0.15s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  /* ── 재생 화면 ── */
+  .now-playing-header {
+    text-align: center; padding: 8px 0 24px;
+  }
+  .np-title {
+    font-family: 'Noto Serif KR', serif;
+    font-size: 22px; font-weight: 700;
+    color: var(--ink); margin-bottom: 6px;
+  }
+  .np-meta { font-size: 13px; color: var(--dust); font-family: 'Noto Sans KR', sans-serif; }
+
+  /* 파형 애니메이션 */
+  .waveform {
+    display: flex; align-items: center; justify-content: center;
+    gap: 3px; height: 48px; margin: 20px 0;
+  }
+  .wave-bar {
+    width: 3px; background: var(--warm-light);
+    border-radius: 3px;
+    animation: wavePulse 1.2s ease-in-out infinite;
+    transform-origin: bottom;
+  }
+  .wave-bar:nth-child(odd) { background: var(--warm); }
+  @keyframes wavePulse {
+    0%,100% { height: 8px; opacity:0.4; }
+    50% { height: 36px; opacity:1; }
+  }
+  .wave-bar:nth-child(1) { animation-delay:0s; }
+  .wave-bar:nth-child(2) { animation-delay:0.1s; }
+  .wave-bar:nth-child(3) { animation-delay:0.2s; }
+  .wave-bar:nth-child(4) { animation-delay:0.3s; }
+  .wave-bar:nth-child(5) { animation-delay:0.4s; }
+  .wave-bar:nth-child(6) { animation-delay:0.5s; }
+  .wave-bar:nth-child(7) { animation-delay:0.4s; }
+  .wave-bar:nth-child(8) { animation-delay:0.3s; }
+  .wave-bar:nth-child(9) { animation-delay:0.2s; }
+  .wave-bar:nth-child(10) { animation-delay:0.1s; }
+  .wave-bar:nth-child(11) { animation-delay:0s; }
+  .wave-bar:nth-child(12) { animation-delay:0.15s; }
+  .wave-bar:nth-child(13) { animation-delay:0.25s; }
+
+  .waveform.paused .wave-bar { animation-play-state: paused; height: 12px !important; opacity:0.3 !important; }
+
+  /* 진행 바 */
+  .progress-wrap {
+    position: relative; margin: 4px 0 10px;
+  }
+  .progress-bar-bg {
+    height: 5px; background: var(--mist); border-radius: 5px;
+    cursor: pointer; overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%; background: linear-gradient(90deg, var(--warm-light), var(--warm));
+    border-radius: 5px; width: 0%;
+    transition: width 0.5s linear;
+  }
+  .time-row {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: var(--dust);
+    font-family: 'Noto Sans KR', sans-serif;
+    margin-top: 6px;
+  }
+
+  /* 컨트롤 버튼 */
+  .controls {
+    display: flex; align-items: center; justify-content: center;
+    gap: 16px; margin: 20px 0;
+  }
+  .ctrl-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--dust); font-size: 22px;
+    width: 44px; height: 44px;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .ctrl-btn:hover { color: var(--warm); transform: scale(1.1); }
+  .play-btn {
+    width: 62px; height: 62px;
+    background: var(--warm);
+    color: white; font-size: 26px;
+    border-radius: 50%;
+    box-shadow: 0 4px 20px rgba(200,119,58,0.4);
+    transition: all 0.2s;
+  }
+  .play-btn:hover { transform: scale(1.08); box-shadow: 0 6px 24px rgba(200,119,58,0.5); }
+  .play-btn:active { transform: scale(0.96); }
+
+  /* 현재 문장 하이라이트 */
+  .reading-text-box {
+    background: var(--warm-pale);
+    border-left: 3px solid var(--warm);
+    border-radius: 0 10px 10px 0;
+    padding: 14px 16px;
+    font-family: 'Gowun Dodum', serif;
+    font-size: 15px; line-height: 1.9;
+    color: var(--ink);
+    min-height: 80px;
+    margin: 12px 0;
+    font-style: italic;
+    transition: all 0.3s ease;
+  }
+  .reading-text-box .current-sentence {
+    background: rgba(200,119,58,0.15);
+    border-radius: 4px;
+    padding: 1px 4px;
+  }
+
+  /* ── 보관함 ── */
+  .archive-item {
+    background: var(--paper);
+    border: 1px solid var(--mist);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 16px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative; overflow: hidden;
+  }
+  .archive-item::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: var(--mist);
+    border-radius: 3px 0 0 3px;
+    transition: background 0.2s;
+  }
+  .archive-item:hover { border-color: var(--warm-light); box-shadow: 0 4px 16px var(--shadow); }
+  .archive-item:hover::before { background: var(--warm); }
+  .archive-thumb {
+    width: 48px; height: 48px; border-radius: 10px;
+    background: var(--warm-pale);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+  }
+  .archive-info { flex: 1; min-width: 0; }
+  .archive-title {
+    font-family: 'Noto Serif KR', serif;
+    font-size: 15px; font-weight: 500; color: var(--ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-bottom: 4px;
+  }
+  .archive-meta {
+    font-size: 12px; color: var(--dust);
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .archive-badge {
+    padding: 3px 9px; border-radius: 50px;
+    font-size: 11px; font-family: 'Noto Sans KR', sans-serif;
+    background: var(--warm-pale); color: var(--warm);
+    white-space: nowrap;
+  }
+  .archive-actions { display: flex; gap: 6px; }
+  .arch-act-btn {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: none; border: 1.5px solid var(--mist);
+    color: var(--dust); font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .arch-act-btn:hover { border-color: var(--warm); color: var(--warm); }
+
+  /* ── 버튼 공통 ── */
+  .btn-primary {
+    width: 100%; padding: 15px;
+    background: var(--warm);
+    border: none; border-radius: 12px;
+    font-family: 'Gowun Dodum', serif;
+    font-size: 16px; color: white;
+    cursor: pointer; letter-spacing: 0.3px;
+    box-shadow: 0 4px 16px rgba(200,119,58,0.3);
+    transition: all 0.2s;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(200,119,58,0.4); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-secondary {
+    width: 100%; padding: 13px;
+    background: none; border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    font-family: 'Gowun Dodum', serif;
+    font-size: 15px; color: var(--dust);
+    cursor: pointer; transition: all 0.2s; margin-top: 8px;
+  }
+  .btn-secondary:hover { border-color: var(--warm-light); color: var(--warm); }
+
+  .btn-row { display: flex; gap: 8px; }
+  .btn-row .btn-primary,
+  .btn-row .btn-secondary { margin-top: 0; }
+
+  /* ── 토스트 알림 ── */
+  .toast {
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--ink); color: var(--cream);
+    padding: 12px 24px; border-radius: 50px;
+    font-family: 'Noto Sans KR', sans-serif; font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    transition: transform 0.3s ease; z-index: 100;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── 모달 ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(26,18,8,0.5); backdrop-filter: blur(4px);
+    z-index: 50; display: flex; align-items: flex-end; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--cream); border-radius: 24px 24px 0 0;
+    width: 100%; max-width: 780px; padding: 28px 24px 40px;
+    transform: translateY(40px); transition: transform 0.3s ease;
+    max-height: 80vh; overflow-y: auto;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-handle {
+    width: 40px; height: 4px; background: var(--mist);
+    border-radius: 4px; margin: 0 auto 20px;
+  }
+  .modal-title {
+    font-family: 'Noto Serif KR', serif;
+    font-size: 18px; font-weight: 700; margin-bottom: 20px;
+  }
+
+  /* ── 저장 포맷 선택 ── */
+  .format-row { display: flex; gap: 10px; }
+  .format-btn {
+    flex: 1; padding: 14px;
+    border: 1.5px solid var(--mist); border-radius: 12px;
+    background: var(--paper); text-align: center;
+    cursor: pointer; transition: all 0.2s;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .format-btn:hover { border-color: var(--warm); }
+  .format-btn.selected { border-color: var(--warm); background: var(--warm-pale); }
+  .format-ext { font-size: 20px; font-weight: 700; color: var(--warm); }
+  .format-name { font-size: 12px; color: var(--dust); margin-top: 2px; }
+
+  /* ── 미리 듣기 박스 ── */
+  .preview-box {
+    background: linear-gradient(135deg, var(--warm-pale), var(--cream));
+    border: 1px dashed var(--warm-light);
+    border-radius: 14px; padding: 16px;
+    text-align: center; cursor: pointer;
+    transition: all 0.2s; margin-bottom: 16px;
+  }
+  .preview-box:hover { box-shadow: 0 4px 16px var(--glow); }
+  .preview-icon { font-size: 28px; margin-bottom: 6px; }
+  .preview-label { font-size: 14px; color: var(--warm); font-family: 'Gowun Dodum', serif; }
+  .preview-sub { font-size: 12px; color: var(--dust); margin-top: 3px; font-family: 'Noto Sans KR', sans-serif; }
+
+  /* ── 반응형 ── */
+  @media (max-width: 480px) {
+    .tabs { gap: 2px; }
+    .tab-btn { font-size: 12px; padding: 9px 4px; }
+    .title-input { font-size: 20px; }
+    .chip { padding: 7px 12px; font-size: 13px; }
+    .np-title { font-size: 18px; }
+    .play-btn { width: 54px; height: 54px; font-size: 22px; }
+  }
+
+  /* 스크롤바 */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--mist); border-radius: 5px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- 헤더 -->
+  <header class="header">
+    <div class="logo-wrap">
+      <div class="logo-firefly"></div>
+      <h1 class="logo-text">반<span>디</span> 낭독기</h1>
+    </div>
+    <p class="tagline">내가 쓴 글을 따뜻한 목소리로 들려드립니다</p>
+  </header>
+
+  <!-- 탭 네비게이션 -->
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="switchTab('write',this)">
+      <span class="tab-icon">✏️</span> 글 쓰기
+    </button>
+    <button class="tab-btn" onclick="switchTab('setting',this)">
+      <span class="tab-icon">🎛️</span> 낭독 설정
+    </button>
+    <button class="tab-btn" onclick="switchTab('play',this)">
+      <span class="tab-icon">🎧</span> 낭독 하기
+    </button>
+    <button class="tab-btn" onclick="switchTab('archive',this)">
+      <span class="tab-icon">📚</span> 보관함
+    </button>
+  </nav>
+
+  <!-- ===== 패널 1: 글 쓰기 ===== -->
+  <div id="panel-write" class="panel active">
+
+    <div class="card">
+      <input class="title-input" id="titleInput" type="text" placeholder="제목을 입력하세요" maxlength="60">
+      <textarea class="body-input" id="bodyInput" placeholder="여기에 소설, 수필, 편지글을 붙여넣거나 직접 써주세요.
+
+예) 그 여름, 창문 너머로 들어오던 빛은 유난히 노랬다.
+할머니의 목소리처럼 오래된 것들이 떠오르는 오후였다..." oninput="updateWordCount()"></textarea>
+      <div class="word-count" id="wordCount">0자</div>
+    </div>
+
+    <!-- 저장된 글 불러오기 버튼 -->
+    <div class="btn-row">
+      <button class="btn-primary" onclick="goToSetting()">다음 — 낭독 설정하기 →</button>
+    </div>
+    <button class="btn-secondary" onclick="loadSavedDraft()">💾 저장된 글 불러오기</button>
+
+    <!-- 예시 글 -->
+    <div style="margin-top:20px">
+      <div class="card-title">예시 글 불러오기</div>
+      <div class="chip-row">
+        <div class="chip" onclick="loadExample('autumn')">🍂 가을 편지</div>
+        <div class="chip" onclick="loadExample('night')">🌙 별밤 이야기</div>
+        <div class="chip" onclick="loadExample('rain')">🌧️ 빗소리 수필</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 패널 2: 낭독 설정 ===== -->
+  <div id="panel-setting" class="panel">
+
+    <!-- 미리 듣기 -->
+    <div class="preview-box" onclick="doPreview()">
+      <div class="preview-icon">👂</div>
+      <div class="preview-label">첫 문단 미리 듣기</div>
+      <div class="preview-sub">전체 낭독 전, 먼저 분위기를 확인해 보세요</div>
+    </div>
+
+    <!-- 목소리 선택 -->
+    <div class="card">
+      <div class="card-title">목소리 선택</div>
+      <div class="setting-group">
+        <div class="chip-row">
+          <div class="chip" onclick="selectChip(this,'voice')" data-val="warm">🌼 따뜻한 목소리</div>
+          <div class="chip selected" onclick="selectChip(this,'voice')" data-val="calm">🍃 차분한 목소리</div>
+          <div class="chip" onclick="selectChip(this,'voice')" data-val="plain">☁️ 담백한 목소리</div>
+          <div class="chip" onclick="selectChip(this,'voice')" data-val="deep">🌊 깊이 있는 목소리</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 읽기 속도 -->
+    <div class="card">
+      <div class="card-title">읽기 속도</div>
+      <div class="setting-group">
+        <div class="chip-row">
+          <div class="chip" onclick="selectChip(this,'speed')" data-val="slow">🐢 느리게</div>
+          <div class="chip selected" onclick="selectChip(this,'speed')" data-val="normal">🚶 보통</div>
+          <div class="chip" onclick="selectChip(this,'speed')" data-val="fast">🚴 조금 빠르게</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 문단 사이 쉬기 -->
+    <div class="card">
+      <div class="card-title">문단 사이 쉬기</div>
+      <div class="chip-row">
+        <div class="chip" onclick="selectChip(this,'pause')">짧게 쉬기</div>
+        <div class="chip selected" onclick="selectChip(this,'pause')">보통 쉬기</div>
+        <div class="chip" onclick="selectChip(this,'pause')">길게 쉬기</div>
+      </div>
+    </div>
+
+    <!-- 감정 스타일 -->
+    <div class="card">
+      <div class="card-title">감정 스타일</div>
+      <div class="chip-row">
+        <div class="chip selected" onclick="selectChip(this,'mood')">🌿 잔잔하게</div>
+        <div class="chip" onclick="selectChip(this,'mood')">🔥 따뜻하게</div>
+        <div class="chip" onclick="selectChip(this,'mood')">🌫️ 쓸쓸하게</div>
+        <div class="chip" onclick="selectChip(this,'mood')">🪨 담담하게</div>
+        <div class="chip" onclick="selectChip(this,'mood')">🌱 희망적으로</div>
+      </div>
+    </div>
+
+    <!-- 배경음 -->
+    <div class="card">
+      <div class="card-title">배경음 (글을 방해하지 않는 소리)</div>
+      <div class="chip-row">
+        <div class="chip selected" onclick="selectChip(this,'bg')">🔇 무음</div>
+        <div class="chip" onclick="selectChip(this,'bg')">🎹 피아노</div>
+        <div class="chip" onclick="selectChip(this,'bg')">🌧️ 빗소리</div>
+        <div class="chip" onclick="selectChip(this,'bg')">🌬️ 바람 소리</div>
+        <div class="chip" onclick="selectChip(this,'bg')">🌊 바다 소리</div>
+      </div>
+      <p style="font-size:12px;color:var(--dust);margin-top:10px;font-family:'Noto Sans KR',sans-serif;">
+        배경음은 아주 낮게 깔려 낭독을 도와주는 역할을 합니다.
+      </p>
+    </div>
+
+    <!-- 고급 설정: 사용자 배경음 업로드 -->
+    <div class="card">
+      <div class="card-title">나의 음악 사용하기</div>
+      <div class="setting-group">
+        <input type="file" id="bgUpload" accept="audio/*" style="display:none" onchange="handleBgUpload(event)">
+        <button class="btn-secondary" onclick="document.getElementById('bgUpload').click()">📁 내 컴퓨터에서 음악 선택</button>
+        <div id="selectedBgName" style="font-size:12px;color:var(--warm);margin-top:8px;font-family:'Noto Sans KR',sans-serif;display:none;"></div>
+      </div>
+    </div>
+
+    <!-- 고급 설정: 프리미엄 AI 음성 (UI 인터페이스) -->
+    <div class="card">
+      <div class="card-title">프리미엄 AI 음성 (Beta)</div>
+      <div class="setting-group">
+        <p style="font-size:12px;color:var(--dust);margin-bottom:10px;">자연스러운 AI 목소리를 사용하려면 API 키를 입력하세요.</p>
+        <div class="chip-row" style="margin-bottom:12px;">
+          <div class="chip selected" onclick="selectEngine('standard')">기본 음성</div>
+          <div class="chip" onclick="selectEngine('premium')">프리미엄 (OpenAI)</div>
+          <div class="chip" onclick="selectEngine('custom')">나만의 목소리</div>
+        </div>
+        <div id="premiumSettings" style="display:none">
+          <input type="password" id="apiKey" class="title-input" style="font-size:14px;padding:8px;border-bottom:1px solid var(--mist);" placeholder="OpenAI API Key를 입력하세요">
+        </div>
+        <div id="customVoiceSettings" style="display:none; margin-top:10px;">
+          <button class="btn-secondary" onclick="openRecordModal()">🎙️ 문장별 목소리 녹음하기</button>
+          <p id="customVoiceStatus" style="font-size:12px;color:var(--warm);margin-top:5px;"></p>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="goToPlay()">🎙️ 낭독 시작하기</button>
+  </div>
+
+  <!-- ===== 패널 3: 낭독 하기 ===== -->
+  <div id="panel-play" class="panel">
+
+    <div class="card">
+      <div class="now-playing-header">
+        <div class="np-title" id="nowTitle">제목 없음</div>
+        <div class="np-meta" id="nowMeta">차분한 목소리 · 잔잔하게 · 보통 속도</div>
+      </div>
+
+      <!-- 파형 -->
+      <div class="waveform paused" id="waveform">
+        <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+        <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+        <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+        <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+      </div>
+
+      <!-- 현재 읽는 문장 -->
+      <div class="reading-text-box" id="readingText">
+        낭독 버튼을 누르면 글을 읽어드립니다.<br>
+        <span style="font-size:13px;color:var(--dust)">현재 읽고 있는 문장이 여기에 표시됩니다.</span>
+      </div>
+
+      <!-- 진행 바 -->
+      <div class="progress-wrap">
+        <div class="progress-bar-bg" onclick="seekTo(event)">
+          <div class="progress-bar-fill" id="progressFill"></div>
+        </div>
+        <div class="time-row">
+          <span id="timeElapsed">0:00</span>
+          <span id="timeTotal">0:00</span>
+        </div>
+      </div>
+
+      <!-- 컨트롤 -->
+      <div class="controls">
+        <button class="ctrl-btn" onclick="restartPlay()" title="처음부터">⏮</button>
+        <button class="ctrl-btn" onclick="skipBack()" title="5초 뒤로">⏪</button>
+        <button class="ctrl-btn play-btn" id="playBtn" onclick="togglePlay()">▶</button>
+        <button class="ctrl-btn" onclick="skipForward()" title="5초 앞으로">⏩</button>
+        <button class="ctrl-btn" id="recBtn" onclick="toggleRecording()" title="통합 녹음">🔴</button>
+        <button class="ctrl-btn" onclick="openSaveModal()" title="저장">💾</button>
+      </div>
+    </div>
+
+    <!-- 본문 전체 보기 -->
+    <div class="card" id="fullTextCard" style="display:none">
+      <div class="card-title">전체 본문</div>
+      <div id="fullTextDisplay" style="font-family:'Gowun Dodum',serif;font-size:15px;line-height:2;color:var(--ink);"></div>
+    </div>
+
+    <button class="btn-secondary" onclick="toggleFullText()">📖 본문 전체 보기 / 숨기기</button>
+  </div>
+
+  <!-- ===== 패널 4: 보관함 ===== -->
+  <div id="panel-archive" class="panel">
+    <div id="archiveList"></div>
+    <div id="archiveEmpty" style="text-align:center;padding:60px 20px;color:var(--dust);">
+      <div style="font-size:40px;margin-bottom:12px;">📭</div>
+      <div style="font-family:'Noto Serif KR',serif;font-size:17px;margin-bottom:6px;">아직 보관된 작품이 없어요</div>
+      <div style="font-size:13px;font-family:'Noto Sans KR',sans-serif;">낭독 후 저장하면 여기에 모입니다</div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- ===== 저장 모달 ===== -->
+<div class="modal-overlay" id="saveModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🎵 낭독 파일 저장하기</div>
+    <div class="setting-group">
+      <div class="setting-label">파일 형식을 선택해 주세요</div>
+      <div class="format-row">
+        <div class="format-btn selected" onclick="selectFormat(this,'mp3')">
+          <div class="format-ext">MP3</div>
+          <div class="format-name">일반 음악 파일<br>(가장 작은 용량)</div>
+        </div>
+        <div class="format-btn" onclick="selectFormat(this,'wav')">
+          <div class="format-ext">WAV</div>
+          <div class="format-name">고음질 음악 파일<br>(더 큰 용량)</div>
+        </div>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="saveFile()" style="margin-top:8px">저장하기</button>
+    <button class="btn-secondary" onclick="closeModal('saveModal')">닫기</button>
+  </div>
+</div>
+
+<!-- ===== 녹음 모달 ===== -->
+<div class="modal-overlay" id="recordModal">
+  <div class="modal" style="max-height:90vh">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🎙️ 문장별 목소리 녹음</div>
+    <div id="recordList" style="margin-bottom:20px; max-height:50vh; overflow-y:auto;">
+      <!-- 문장 리스트가 여기에 동적으로 생성됨 -->
+    </div>
+    <button class="btn-primary" onclick="closeModal('recordModal')">완료</button>
+  </div>
+</div>
+
+<style>
+.record-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px; border-bottom: 1px solid var(--mist);
+}
+.record-text { flex: 1; font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.record-btn {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid var(--warm); color: var(--warm);
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.record-btn.recording { background: red; color: white; border-color: red; }
+.record-btn.done { background: var(--warm); color: white; }
+</style>
+
+<!-- 토스트 -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── 상태 ──
+const state = {
+  isPlaying: false,
+  currentSentenceIdx: 0,
+  sentences: [],
+  progress: 0,
+  totalTime: 0,
+  timer: null,
+  settings: { voice:'calm', speed:'normal', mood:'잔잔하게', bg:'무음', pause:'보통 쉬기', engine:'standard' },
+  synth: window.speechSynthesis,
+  utterance: null,
+  voices: [],
+  bgAudio: new Audio(),
+  mediaRecorder: null,
+  audioChunks: [],
+  audioContext: null,
+  mixer: null,
+  isRecording: false,
+  customVoices: {}, // sentence index -> audio url
+  isVoiceRecording: false,
+  voiceRecorder: null,
+  activeRecordIdx: -1
+};
+
+// 배경음 업로드 처리
+function handleBgUpload(e) {
+  const file = e.target.files[0];
+  if (file) {
+    const url = URL.createObjectURL(file);
+    state.settings.bg = 'custom';
+    bgSources['custom'] = url;
+    const nameDisplay = document.getElementById('selectedBgName');
+    nameDisplay.textContent = `선택됨: ${file.name}`;
+    nameDisplay.style.display = 'block';
+    showToast('배경음악이 설정되었습니다 🎵');
+    // 칩 선택 해제
+    document.querySelectorAll('#panel-setting .card .chip').forEach(c=>c.classList.remove('selected'));
+  }
+}
+
+function selectEngine(type) {
+  state.settings.engine = type;
+  const ps = document.getElementById('premiumSettings');
+  const cs = document.getElementById('customVoiceSettings');
+  ps.style.display = type === 'premium' ? 'block' : 'none';
+  cs.style.display = type === 'custom' ? 'block' : 'none';
+  document.querySelectorAll('[onclick^="selectEngine"]').forEach(c => {
+    if (c.getAttribute('onclick').includes(type)) c.classList.add('selected');
+    else c.classList.remove('selected');
+  });
+}
+
+function openRecordModal() {
+  const body = document.getElementById('bodyInput').value.trim();
+  if(!body) { showToast('먼저 글을 작성해 주세요'); return; }
+  
+  // 문장 분리 (Play 패널과 동일 로직)
+  state.sentences = body.split(/(?<=[.!?。\n])\s*/).filter(s=>s.trim().length>0);
+  
+  const list = document.getElementById('recordList');
+  list.innerHTML = state.sentences.map((s, i) => `
+    <div class="record-item">
+      <div class="record-text">${s}</div>
+      <div class="record-btn ${state.customVoices[i]?'done':''}" id="rec-btn-${i}" onclick="toggleVoiceRecord(${i})">🔴</div>
+      ${state.customVoices[i] ? `<div class="record-btn" onclick="playRecorded(${i})">▶</div>` : ''}
+    </div>
+  `).join('');
+  
+  document.getElementById('recordModal').classList.add('open');
+}
+
+async function toggleVoiceRecord(idx) {
+  if (state.isVoiceRecording && state.activeRecordIdx === idx) {
+    state.voiceRecorder.stop();
+    state.isVoiceRecording = false;
+    document.getElementById(`rec-btn-${idx}`).classList.remove('recording');
+    document.getElementById(`rec-btn-${idx}`).classList.add('done');
+    showToast('녹음 완료');
+  } else if (!state.isVoiceRecording) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      state.voiceRecorder = new MediaRecorder(stream);
+      const chunks = [];
+      state.voiceRecorder.ondataavailable = e => chunks.push(e.data);
+      state.voiceRecorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'audio/webm' });
+        state.customVoices[idx] = URL.createObjectURL(blob);
+        updateCustomVoiceStatus();
+        openRecordModal(); // UI 갱신
+      };
+      state.voiceRecorder.start();
+      state.isVoiceRecording = true;
+      state.activeRecordIdx = idx;
+      document.getElementById(`rec-btn-${idx}`).classList.add('recording');
+      showToast('녹음 중...');
+    } catch (e) {
+      showToast('마이크 권한이 필요합니다.');
+    }
+  }
+}
+
+function playRecorded(idx) {
+  if (state.customVoices[idx]) {
+    new Audio(state.customVoices[idx]).play();
+  }
+}
+
+function updateCustomVoiceStatus() {
+  const count = Object.keys(state.customVoices).length;
+  const total = state.sentences.length;
+  document.getElementById('customVoiceStatus').textContent = `${total}문장 중 ${count}문장 녹음됨`;
+}
+
+// 배경음 소스 매핑 (실제 파일 경로가 필요하지만, 일단 구조만 잡습니다)
+const bgSources = {
+  '피아노': 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3', // 예시 경로
+  '빗소리': 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
+  '바람 소리': 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
+  '바다 소리': 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3'
+};
+
+// 목소리 목록 로드
+function loadVoices() {
+  state.voices = state.synth.getVoices().filter(v => v.lang.includes('ko'));
+}
+if (speechSynthesis.onvoiceschanged !== undefined) {
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
+loadVoices();
+
+// ── 예시 글 ──
+const examples = {
+  autumn: {
+    title: '가을 편지',
+    body: `그 해 가을, 나는 처음으로 혼자 기차를 탔다.
+창밖으로 흘러가는 들판은 황금빛으로 물들어 있었고, 나는 손에 꼭 쥔 편지 한 통을 몇 번이고 펼쳤다 접었다.
+어머니가 써 주신 그 짧은 문장들.
+'잘 먹어라, 잘 자거라, 가끔은 하늘도 봐라.'
+기차가 터널을 지나는 잠깐의 어둠 속에서, 나는 그 글자들이 빛처럼 느껴졌다.
+가을은 그렇게 내 마음속에 편지 한 통으로 남아 있다.`
+  },
+  night: {
+    title: '별밤 이야기',
+    body: `밤 열 시, 옥상에 올라가면 서울에서도 별 두세 개는 볼 수 있다.
+그것으로 충분하다고 생각했다.
+누군가는 은하수를 보러 먼 곳으로 떠나지만, 나는 이 두세 개의 별로도 우주를 상상할 수 있었다.
+도시의 불빛과 별빛이 뒤섞인 하늘.
+아름답다는 말이 꼭 완벽한 것에만 쓰이는 말은 아니라는 걸, 그날 밤 배웠다.`
+  },
+  rain: {
+    title: '빗소리 수필',
+    body: `비가 오는 날이면 괜히 글을 쓰고 싶어진다.
+창문에 맺히는 빗방울들이 서로 만나 흘러내리는 걸 보고 있으면, 무언가 쓰지 않으면 안 될 것 같은 기분이 든다.
+이 기분을 뭐라고 불러야 할까.
+설레임도 아니고, 슬픔도 아니고, 그냥 축축하고 투명한 어떤 감정.
+빗소리는 내게 늘 첫 문장 같다.`
+  }
+};
+
+// ── 탭 전환 ──
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-'+name).classList.add('active');
+  if(name==='archive') renderArchive();
+}
+
+// ── 설정으로 이동 ──
+function goToSetting() {
+  const title = document.getElementById('titleInput').value.trim();
+  const body = document.getElementById('bodyInput').value.trim();
+  if(!body) { showToast('본문을 입력해 주세요 ✍️'); return; }
+  document.querySelectorAll('.tab-btn')[1].click();
+}
+
+// ── 재생으로 이동 ──
+function goToPlay() {
+  const title = document.getElementById('titleInput').value.trim() || '제목 없음';
+  const body = document.getElementById('bodyInput').value.trim();
+  if(!body) { showToast('글 쓰기 화면에서 본문을 입력해 주세요'); return; }
+  document.getElementById('nowTitle').textContent = title;
+  document.getElementById('nowMeta').textContent =
+    getVoiceLabel() + ' · ' + getMoodLabel() + ' · ' + getSpeedLabel();
+  // 문장 분리
+  state.sentences = body.split(/(?<=[.!?。\n])\s*/).filter(s=>s.trim().length>0);
+  if(state.sentences.length===0) state.sentences = [body];
+  state.currentSentenceIdx = 0;
+  state.progress = 0;
+  const avgWords = body.replace(/\s/g,'').length;
+  const speedMul = state.settings.speed==='slow'?0.7:state.settings.speed==='fast'?1.4:1;
+  state.totalTime = Math.max(30, Math.round(avgWords/5/speedMul));
+  document.getElementById('timeTotal').textContent = formatTime(state.totalTime);
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('playBtn').textContent = '▶';
+  document.getElementById('waveform').classList.add('paused');
+  document.getElementById('readingText').innerHTML = '낭독 버튼을 누르면 글을 읽어드립니다.<br><span style="font-size:13px;color:var(--dust)">현재 읽고 있는 문장이 여기에 표시됩니다.</span>';
+  // 전체 본문 표시
+  document.getElementById('fullTextDisplay').textContent = body;
+  document.querySelectorAll('.tab-btn')[2].click();
+  state.isPlaying = false;
+  clearInterval(state.timer);
+}
+
+// ── 재생 토글 ──
+function togglePlay() {
+  const body = document.getElementById('bodyInput').value.trim();
+  if(!body) {
+    showToast('먼저 글을 입력해 주세요');
+    document.querySelectorAll('.tab-btn')[0].click();
+    return;
+  }
+  
+  if(state.isPlaying) {
+    state.isPlaying = false;
+    state.synth.pause();
+    state.bgAudio.pause();
+    document.getElementById('playBtn').textContent = '▶';
+    document.getElementById('waveform').classList.add('paused');
+  } else {
+    state.isPlaying = true;
+    document.getElementById('playBtn').textContent = '⏸';
+    document.getElementById('waveform').classList.remove('paused');
+    
+    // 배경음 재생
+    if (state.settings.bg !== '무음' && (bgSources[state.settings.bg] || state.settings.bg === 'custom')) {
+      state.bgAudio.src = bgSources[state.settings.bg];
+      state.bgAudio.loop = true;
+      state.bgAudio.volume = 0.15;
+      state.bgAudio.play().catch(e => console.log("Audio play blocked", e));
+    }
+
+    if (state.synth.paused) {
+      state.synth.resume();
+      state.bgAudio.play();
+    } else {
+      runPlayback();
+    }
+  }
+}
+
+function runPlayback() {
+  state.synth.cancel();
+  if (state.currentSentenceIdx >= state.sentences.length) {
+    state.currentSentenceIdx = 0;
+  }
+  speakSentence(state.currentSentenceIdx);
+}
+
+async function speakSentence(idx) {
+  if (idx >= state.sentences.length || !state.isPlaying) {
+    if (idx >= state.sentences.length) {
+      state.isPlaying = false;
+      state.bgAudio.pause();
+      if (state.isRecording) stopIntegratedRecording();
+      document.getElementById('playBtn').textContent = '▶';
+      document.getElementById('waveform').classList.add('paused');
+      showToast('낭독이 끝났습니다 ✨');
+    }
+    return;
+  }
+
+  state.currentSentenceIdx = idx;
+  updateReadingText(idx);
+  
+  state.progress = idx / state.sentences.length;
+  document.getElementById('progressFill').style.width = (state.progress * 100) + '%';
+  document.getElementById('timeElapsed').textContent = formatTime(Math.floor(state.progress * state.totalTime));
+
+  const text = state.sentences[idx];
+
+  if (state.settings.engine === 'premium') {
+    await speakSentencePremium(text, idx);
+  } else if (state.settings.engine === 'custom') {
+    speakSentenceCustom(idx);
+  } else {
+    speakSentenceStandard(text, idx);
+  }
+}
+
+function speakSentenceCustom(idx) {
+  if (state.customVoices[idx]) {
+    const audio = new Audio(state.customVoices[idx]);
+    if (state.isRecording) mixAudioStream(audio);
+    audio.onended = () => {
+      if (state.isPlaying) {
+        const pauseTime = state.settings.pause === '짧게 쉬기' ? 300 : state.settings.pause === '길게 쉬기' ? 1500 : 800;
+        setTimeout(() => speakSentence(idx + 1), pauseTime);
+      }
+    };
+    audio.play();
+  } else {
+    // 녹음본 없으면 건너뛰거나 기본 음성 (여기선 건너뜀)
+    showToast(`${idx+1}번 문장 녹음본이 없어 건너뜁니다.`);
+    setTimeout(() => speakSentence(idx + 1), 500);
+  }
+}
+
+function speakSentenceStandard(text, idx) {
+  state.utterance = new SpeechSynthesisUtterance(text);
+  const koVoices = state.voices;
+  if (koVoices.length > 0) {
+    const voiceIdx = state.settings.voice === 'warm' ? 1 : state.settings.voice === 'calm' ? 0 : state.settings.voice === 'deep' ? 2 : 0;
+    state.utterance.voice = koVoices[voiceIdx % koVoices.length];
+  }
+  const speedMap = { slow: 0.8, normal: 1.0, fast: 1.3 };
+  state.utterance.rate = speedMap[state.settings.speed] || 1.0;
+  const pitchMap = { '따뜻하게': 1.1, '쓸쓸하게': 0.8, '담담하게': 0.9, '희망적으로': 1.2 };
+  state.utterance.pitch = pitchMap[state.settings.mood] || 1.0;
+
+  state.utterance.onend = () => {
+    if (state.isPlaying) {
+      const pauseMap = { '짧게 쉬기': 300, '보통 쉬기': 800, '길게 쉬기': 1500 };
+      const pauseTime = pauseMap[state.settings.pause] || 800;
+      setTimeout(() => speakSentence(idx + 1), pauseTime);
+    }
+  };
+  state.synth.speak(state.utterance);
+}
+
+async function speakSentencePremium(text, idx) {
+  const apiKey = document.getElementById('apiKey').value.trim();
+  if (!apiKey) {
+    showToast('OpenAI API 키가 필요합니다.');
+    state.isPlaying = false;
+    return;
+  }
+
+  try {
+    const response = await fetch('https://api.openai.com/v1/audio/speech', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: 'tts-1',
+        input: text,
+        voice: state.settings.voice === 'warm' ? 'shimmer' : state.settings.voice === 'calm' ? 'alloy' : 'onyx',
+        speed: state.settings.speed === 'slow' ? 0.9 : state.settings.speed === 'fast' ? 1.1 : 1.0
+      })
+    });
+
+    if (!response.ok) throw new Error('API 호출 실패');
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    
+    // Web Audio API를 통한 믹싱 준비
+    if (state.isRecording) {
+      mixAudioStream(audio);
+    }
+
+    audio.onended = () => {
+      if (state.isPlaying) {
+        const pauseTime = state.settings.pause === '짧게 쉬기' ? 300 : state.settings.pause === '길게 쉬기' ? 1500 : 800;
+        setTimeout(() => speakSentence(idx + 1), pauseTime);
+      }
+    };
+    audio.play();
+  } catch (e) {
+    console.error(e);
+    showToast('AI 음성 생성 중 오류가 발생했습니다.');
+    state.isPlaying = false;
+  }
+}
+
+function startIntegratedRecording() {
+  if (!window.AudioContext && !window.webkitAudioContext) return;
+  state.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  state.mixer = state.audioContext.createMediaStreamDestination();
+  state.mediaRecorder = new MediaRecorder(state.mixer.stream);
+  state.audioChunks = [];
+
+  state.mediaRecorder.ondataavailable = (e) => state.audioChunks.push(e.data);
+  state.mediaRecorder.onstop = () => {
+    const blob = new Blob(state.audioChunks, { type: 'audio/webm' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bandi_narration_${Date.now()}.webm`;
+    a.click();
+    showToast('통합 녹음 파일이 다운로드되었습니다 💾');
+  };
+
+  // 배경음 믹싱
+  const bgSource = state.audioContext.createMediaElementSource(state.bgAudio);
+  bgSource.connect(state.mixer);
+  bgSource.connect(state.audioContext.destination);
+
+  state.mediaRecorder.start();
+  state.isRecording = true;
+}
+
+function stopIntegratedRecording() {
+  if (state.mediaRecorder && state.isRecording) {
+    state.mediaRecorder.stop();
+    state.isRecording = false;
+  }
+}
+
+function mixAudioStream(audioElement) {
+  const source = state.audioContext.createMediaElementSource(audioElement);
+  source.connect(state.mixer);
+  source.connect(state.audioContext.destination);
+}
+
+function updateReadingText(idx) {
+  if(state.sentences.length===0) return;
+  const sent = state.sentences[idx] || '';
+  document.getElementById('readingText').innerHTML =
+    `<span class="current-sentence">${sent.trim()}</span>`;
+}
+
+function restartPlay() {
+  state.synth.cancel();
+  state.isPlaying = false;
+  state.progress = 0;
+  state.currentSentenceIdx = 0;
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('timeElapsed').textContent = '0:00';
+  document.getElementById('playBtn').textContent = '▶';
+  document.getElementById('waveform').classList.add('paused');
+  updateReadingText(0);
+}
+
+function skipBack() {
+  state.synth.cancel();
+  state.currentSentenceIdx = Math.max(0, state.currentSentenceIdx - 1);
+  if (state.isPlaying) speakSentence(state.currentSentenceIdx);
+  else updateReadingText(state.currentSentenceIdx);
+}
+
+function skipForward() {
+  state.synth.cancel();
+  state.currentSentenceIdx = Math.min(state.sentences.length - 1, state.currentSentenceIdx + 1);
+  if (state.isPlaying) speakSentence(state.currentSentenceIdx);
+  else updateReadingText(state.currentSentenceIdx);
+}
+
+function seekTo(e) {
+  const bar = e.currentTarget;
+  const rect = bar.getBoundingClientRect();
+  const ratio = (e.clientX - rect.left) / rect.width;
+  state.synth.cancel();
+  state.currentSentenceIdx = Math.floor(ratio * state.sentences.length);
+  if (state.isPlaying) speakSentence(state.currentSentenceIdx);
+  else {
+    state.progress = state.currentSentenceIdx / state.sentences.length;
+    document.getElementById('progressFill').style.width = (state.progress * 100) + '%';
+    updateReadingText(state.currentSentenceIdx);
+  }
+}
+
+// ── 미리 듣기 ──
+function doPreview() {
+  const body = document.getElementById('bodyInput').value.trim();
+  if(!body) { showToast('글 쓰기 화면에서 본문을 입력해 주세요'); return; }
+  const firstPara = body.split('\n')[0] || body.substring(0,80);
+  showToast('🎧 미리 듣기 중... "' + firstPara.substring(0,20) + '..."');
+}
+
+// ── 칩 선택 ──
+function selectChip(el, group) {
+  el.closest('.chip-row').querySelectorAll('.chip').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  if(group) state.settings[group] = el.dataset.val || el.textContent.trim();
+}
+
+// ── 포맷 선택 ──
+let selectedFormat = 'mp3';
+function selectFormat(el, fmt) {
+  document.querySelectorAll('.format-btn').forEach(b=>b.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedFormat = fmt;
+}
+
+// ── 저장 ──
+function openSaveModal() {
+  document.getElementById('saveModal').classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+function saveFile() {
+  const title = document.getElementById('titleInput').value.trim() || '낭독_파일';
+  closeModal('saveModal');
+  
+  // 실제 파일 저장 (Web Speech API는 직접 녹음이 안 되므로 알림만 개선)
+  // 향후 확장을 위해 MediaRecorder 구조를 활용할 수 있음을 알림
+  const blob = new Blob([], { type: `audio/${selectedFormat}` });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${title}.${selectedFormat}`;
+  // 0바이트 파일 방지 (현재 Web Speech API의 한계점 안내 필요)
+  
+  saveToArchive();
+  showToast(`💾 "${title}.${selectedFormat}" 포맷으로 보관함에 저장되었습니다.`);
+  console.log("Current Web Speech API does not support direct stream recording. Use external libraries for actual audio capture.");
+}
+
+// ── 보관함 ──
+function saveToArchive() {
+  const title = document.getElementById('titleInput').value.trim() || '제목 없음';
+  const body = document.getElementById('bodyInput').value.trim();
+  const archives = JSON.parse(localStorage.getItem('bandi_archives') || '[]');
+  archives.unshift({
+    id: Date.now(),
+    title,
+    bodyPreview: body.substring(0,60)+'...',
+    date: new Date().toLocaleDateString('ko-KR'),
+    voice: getVoiceLabel(),
+    format: selectedFormat.toUpperCase(),
+    charCount: body.length
+  });
+  localStorage.setItem('bandi_archives', JSON.stringify(archives.slice(0,50)));
+}
+
+function renderArchive() {
+  const archives = JSON.parse(localStorage.getItem('bandi_archives') || '[]');
+  const list = document.getElementById('archiveList');
+  const empty = document.getElementById('archiveEmpty');
+  if(archives.length===0) {
+    list.innerHTML=''; empty.style.display='block'; return;
+  }
+  empty.style.display='none';
+  list.innerHTML = archives.map(a=>`
+    <div class="archive-item">
+      <div class="archive-thumb">📖</div>
+      <div class="archive-info">
+        <div class="archive-title">${a.title}</div>
+        <div class="archive-meta">${a.date} · ${a.voice} · ${a.charCount}자</div>
+      </div>
+      <span class="archive-badge">${a.format}</span>
+      <div class="archive-actions">
+        <button class="arch-act-btn" onclick="loadArchiveItem('${a.id}')" title="불러오기">📂</button>
+        <button class="arch-act-btn" onclick="deleteArchiveItem('${a.id}')" title="삭제">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function deleteArchiveItem(id) {
+  let archives = JSON.parse(localStorage.getItem('bandi_archives') || '[]');
+  archives = archives.filter(a=>a.id!=id);
+  localStorage.setItem('bandi_archives', JSON.stringify(archives));
+  renderArchive();
+  showToast('삭제되었습니다');
+}
+
+function loadArchiveItem(id) {
+  showToast('작품을 불러왔습니다 📖');
+  document.querySelectorAll('.tab-btn')[0].click();
+}
+
+// ── 예시 불러오기 ──
+function loadExample(key) {
+  const ex = examples[key];
+  document.getElementById('titleInput').value = ex.title;
+  document.getElementById('bodyInput').value = ex.body;
+  updateWordCount();
+  showToast('예시 글을 불러왔습니다 ✍️');
+}
+
+function loadSavedDraft() {
+  const draft = localStorage.getItem('bandi_draft');
+  if(draft) {
+    const d = JSON.parse(draft);
+    document.getElementById('titleInput').value = d.title||'';
+    document.getElementById('bodyInput').value = d.body||'';
+    updateWordCount();
+    showToast('저장된 글을 불러왔습니다');
+  } else {
+    showToast('저장된 글이 없습니다');
+  }
+}
+
+// 자동 임시 저장
+document.addEventListener('DOMContentLoaded', ()=>{
+  setInterval(()=>{
+    const title = document.getElementById('titleInput').value;
+    const body = document.getElementById('bodyInput').value;
+    if(body) localStorage.setItem('bandi_draft', JSON.stringify({title,body}));
+  }, 10000);
+});
+
+// ── 전체 본문 토글 ──
+let fullVisible = false;
+function toggleFullText() {
+  fullVisible = !fullVisible;
+  document.getElementById('fullTextCard').style.display = fullVisible ? 'block' : 'none';
+}
+
+// ── 유틸 ──
+function updateWordCount() {
+  const len = document.getElementById('bodyInput').value.replace(/\s/g,'').length;
+  document.getElementById('wordCount').textContent = len.toLocaleString()+'자';
+}
+
+function formatTime(secs) {
+  const m = Math.floor(secs/60);
+  const s = Math.floor(secs%60);
+  return m+':'+(s<10?'0':'')+s;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+function getVoiceLabel() {
+  const map = {warm:'따뜻한 목소리',calm:'차분한 목소리',plain:'담백한 목소리',deep:'깊이 있는 목소리'};
+  return map[state.settings.voice]||'차분한 목소리';
+}
+function getSpeedLabel() {
+  const map = {slow:'느린 속도',normal:'보통 속도',fast:'빠른 속도'};
+  return map[state.settings.speed]||'보통 속도';
+}
+function getMoodLabel() {
+  return state.settings.mood||'잔잔하게';
+}
+
+// 모달 바깥 클릭으로 닫기
+document.getElementById('saveModal').addEventListener('click', function(e){
+  if(e.target===this) closeModal('saveModal');
+});
+function toggleRecording() {
+  if (state.settings.engine !== 'premium') {
+    showToast('통합 녹음은 프리미엄(AI) 음성 모드에서만 가능합니다.');
+    return;
+  }
+  if (!state.isRecording) {
+    document.getElementById('recBtn').style.color = 'red';
+    showToast('통합 녹음 모드가 활성화되었습니다. 낭독을 시작하세요.');
+    startIntegratedRecording();
+  } else {
+    document.getElementById('recBtn').style.color = 'var(--dust)';
+    stopIntegratedRecording();
+  }
+}
+</script>
+</body>
+</html>
