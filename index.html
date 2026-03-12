@@ -21,6 +21,14 @@
     --glow: rgba(200, 119, 58, 0.15);
   }
 
+  /* 볼륨 슬라이더 커스텀 스타일 */
+  .volume-row {
+    display: flex; align-items: center; gap: 12px; margin-top: 15px;
+  }
+  .volume-label { font-size: 12px; color: var(--dust); min-width: 60px; font-family: 'Noto Sans KR', sans-serif; }
+  .volume-input { flex: 1; height: 3px !important; }
+  .volume-input::-webkit-slider-thumb { width: 14px !important; height: 14px !important; }
+
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
   body {
@@ -708,6 +716,18 @@
         <button class="ctrl-btn" id="recBtn" onclick="toggleRecording()" title="통합 녹음">🔴</button>
         <button class="ctrl-btn" onclick="openSaveModal()" title="저장">💾</button>
       </div>
+
+      <!-- 볼륨 제어 추가 -->
+      <div style="border-top:1px solid var(--mist); padding-top:15px; margin-top:10px;">
+        <div class="volume-row">
+          <span class="volume-label">나레이션</span>
+          <input type="range" class="volume-input" min="0" max="1" step="0.1" value="1" oninput="setNarrationVolume(this.value)">
+        </div>
+        <div class="volume-row">
+          <span class="volume-label">배경음악</span>
+          <input type="range" class="volume-input" min="0" max="0.5" step="0.05" value="0.15" oninput="setBgVolume(this.value)">
+        </div>
+      </div>
     </div>
 
     <!-- 본문 전체 보기 -->
@@ -793,7 +813,11 @@ const state = {
   progress: 0,
   totalTime: 0,
   timer: null,
-  settings: { voice:'calm', speed:'normal', mood:'잔잔하게', bg:'무음', pause:'보통 쉬기', engine:'standard' },
+  settings: { 
+    voice:'calm', speed:'normal', mood:'잔잔하게', bg:'무음', pause:'보통 쉬기', engine:'standard',
+    narrationVolume: 1.0,
+    bgVolume: 0.15
+  },
   synth: window.speechSynthesis,
   utterance: null,
   voices: [],
@@ -1013,7 +1037,7 @@ function togglePlay() {
     if (state.settings.bg !== '무음' && (bgSources[state.settings.bg] || state.settings.bg === 'custom')) {
       state.bgAudio.src = bgSources[state.settings.bg];
       state.bgAudio.loop = true;
-      state.bgAudio.volume = 0.15;
+      state.bgAudio.volume = state.settings.bgVolume;
       state.bgAudio.play().catch(e => console.log("Audio play blocked", e));
     }
 
@@ -1094,6 +1118,7 @@ function speakSentenceStandard(text, idx) {
   state.utterance.rate = speedMap[state.settings.speed] || 1.0;
   const pitchMap = { '따뜻하게': 1.1, '쓸쓸하게': 0.8, '담담하게': 0.9, '희망적으로': 1.2 };
   state.utterance.pitch = pitchMap[state.settings.mood] || 1.0;
+  state.utterance.volume = state.settings.narrationVolume;
 
   state.utterance.onend = () => {
     if (state.isPlaying) {
@@ -1144,6 +1169,7 @@ async function speakSentencePremium(text, idx) {
         setTimeout(() => speakSentence(idx + 1), pauseTime);
       }
     };
+    audio.volume = state.settings.narrationVolume;
     audio.play();
   } catch (e) {
     console.error(e);
@@ -1427,6 +1453,21 @@ function toggleRecording() {
     document.getElementById('recBtn').style.color = 'var(--dust)';
     stopIntegratedRecording();
   }
+}
+
+// ── 볼륨 제어 로직 ──
+function setNarrationVolume(v) {
+  state.settings.narrationVolume = parseFloat(v);
+  if (state.utterance) state.utterance.volume = state.settings.narrationVolume;
+  // 현재 재생 중인 프리미엄/커스텀 오디오가 있다면 볼륨 조절 (약식 구현)
+  document.querySelectorAll('audio').forEach(a => {
+    if (a !== state.bgAudio) a.volume = state.settings.narrationVolume;
+  });
+}
+
+function setBgVolume(v) {
+  state.settings.bgVolume = parseFloat(v);
+  state.bgAudio.volume = state.settings.bgVolume;
 }
 </script>
 </body>
